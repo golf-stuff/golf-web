@@ -22,20 +22,24 @@
 | golf-web | Next.js + Prisma + **Supabase(Postgres)**。スコア入力・GDOインポートの書き込み先は現状Supabase |
 
 ## 要決定（オーナーの判断待ち。Claudeは着手しない）
-1. **データフロー**: golf-web で入力したスコアを、どうやって golf-db(BigQuery) に載せるか。
-   現状 golf-db の入力は Google Sheets のみで、golf-web(Supabase) とは接続がない。
-   - 案1: golf-web → Google Sheets に追記 → 既存dbtパイプライン（golf-db側は無改修）
-   - 案2: Supabase → BigQuery に同期（golf-db に新規取り込みを追加）
-   - 案3: golf-web が BigQuery に直接書き込み
-2. **マスタの取り込み経路**（マスタ生成元はscraperで確定。残りは参照側）: scraper の設計は「golf-web が Iceberg を読み Supabase に Upsert」だが、「マスタは golf-db 管理」の方針と食い違う。
-   - 案a: golf-db(BigQuery) が Iceberg を外部テーブルで参照 → golf-web は BigQuery のマスタを読む（またはSupabaseへ同期）
-   - 案b: 当初設計どおり golf-web が Iceberg を直接読み Supabase に Upsert（golf-db は関与しない）
-   入力画面でのゴルフ場選択は低レイテンシが欲しいため、Supabaseにキャッシュ（同期）する形が現実的。
+1. **データフロー（Icebergを共通基盤にする案。要承認）**
+   ```
+   golf-course-scraper ─→ [Iceberg: マスタ]  ─→ golf-web が読む（Supabaseへ Upsert）※決定済み(案b)
+                                              └→ golf-db(BigQuery) も外部テーブルで参照 ※決定済み
+   golf-web(Supabase: スコア入力) ─→ 定期エクスポート ─→ [Iceberg: スコア] ─→ BigQuery外部テーブル ─→ dbt datamart ─→ AI分析
+   ```
+   - アプリDB本体（入力・更新）は OLTP のため Supabase(Postgres) のまま。IcebergはOLTPに不向き（小さな更新・即時整合性・低レイテンシが苦手）。
+   - 「アプリDBもIcebergから参照できる」は、**Supabase → Iceberg への一方向エクスポート**で実現する。golf-db は Google Sheets 経由をやめ、Iceberg を唯一の入口にできる。
+   - 要確認: BigQuery の Iceberg 外部テーブルは特定の metadata.json を指すため、更新のたびに参照先の差し替えが必要になり得る。scraper は「常時稼働カタログを使わない」方針なので、この差し替えの自動化方法（書き込み側が最新metadataを通知／BigQuery側で更新）が論点。
+   - 旧案（Google Sheets追記・BigQuery直接書き込み）は不採用候補。
+2. **マスタの取り込み経路**: **決定済み（案b）** golf-web が Iceberg を読み Supabase に Upsert。加えて golf-db(BigQuery) からも同じ Iceberg を参照できるようにする。
 3. **分析エージェントの実行基盤**: 更新トリガーの検知方法（Webhook / DB変更 / dbt完了後）と、実行場所（Cloud Run / GitHub Actions / Vercel）。BigQuery読み取りは `datamart` のみ（既存SA）で足りるか。
 4. **分析結果の置き場**: golf-web内に表示（PWA上）／golf-score-analytics の `reports/` に保存／両方。
 5. **認証**: Supabase Auth を継続でよいか（Supabase継続なら現状維持で可）。
 
 ## Ready（着手してよい）
+- [ ] golf-course-scraper の Iceberg 出力の読み取り検証（read-onlyの調査スクリプトと結果を `docs/` に。書き込みや本番認証は使わない）
+- [ ] 調査: BigQuery の Iceberg 外部テーブル（BigLake）で、カタログ無し・更新追随ができる構成案を `docs/` に比較整理（無料枠・コスト含む）
 - [ ] Supabase 復旧に必要な手順の整理（`docs/`）。復旧操作自体はオーナーが実施
 - [ ] PWA化: manifest・アイコン・iOS向けmeta・standalone表示・モバイルでのスコア入力UI調整
 - [ ] 既存ロジック（GDOパーサー、指標計算、ダッシュボード集計）の単体テスト拡充
