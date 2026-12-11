@@ -8,29 +8,38 @@
 
 ## 方針（オーナー決定済み）
 - データは別リポジトリ **golf-db** に接続する。
-- スコア入力のマスタ情報（ゴルフ場・レイアウト等）も golf-db が管理する。golf-web は持たない／持つ場合も golf-db が正。
-- アプリは **iPhoneアプリ** として自分のスマホにインストールする（App Storeはスコープ外）。
-- 分析は **AI agent** を使う。
-- Supabase は長期停止により凍結されている。今後の前提にしない（脱Supabase）。
+- スコア入力のマスタ情報（ゴルフ場・レイアウト等）も golf-db が管理する。
+- iPhone化は **A: PWA**（ホーム画面に追加。App Storeはスコープ外）。
+- 分析は **AI agent**。**スコアが更新されるたびにラウンド分析を実行**する。分析観点は **golf-score-analytics** を参照する。
+- **Supabase は止めない**（凍結された現状を復旧して継続利用する）。
 
-## 要決定（オーナーの判断待ち）
-1. **golf-db の接続方式**: DBそのものに直接つなぐのか、golf-db が提供するAPI経由か。スキーマ・接続情報の受け渡し方法。
-   （Claudeのこのセッションは golf-web のみアクセス可。golf-db を読ませる場合はリポジトリの追加許可が必要）
-2. **認証**: Supabase Auth を捨てた後の方式。個人利用のみなら簡易認証／認証なし＋限定公開も選択肢。
-3. **iPhone化の方式**（App Store不要の候補）:
-   - A. PWA（ホーム画面に追加）— 最小コスト。現行Next.jsをそのまま活かせる。
-   - B. Capacitor等でラップ — Xcodeで自分の端末に直接インストール（無料Apple IDは7日で失効、有料なら1年）。
-   - C. Expo / React Native で作り直し。
-4. **AI agent の役割**: 何を分析させるか（例: ミス傾向の要約、次ラウンドの課題提示、自然言語での質問）。
-5. **本番ホスティング**: Vercel + 凍結Supabase の構成の扱い（新DBへの移行手順含む）。
+## 関連リポジトリ（調査結果）
+| リポジトリ | 実体 |
+|---|---|
+| golf-db | **BigQuery + dbt**。入力は Google Sheets（GDO＋スコアカード）と Trackman。dbtは Cloud Run + Scheduler で毎日実行。分析用は `datamart`（`play_score` ホール単位 / `round_summary` / `half_summary` 等）。Postgres ではない |
+| golf-score-analytics | 分析ナレッジ。`knowledge/analysis-perspectives/`（ビッグナンバー・GIR・パー別・前後半・季節）、`report-format/`（固定4セクション＋比較カタログ）、`bigquery/`（スキーマ・クエリ雛形）。エージェント用SA `golf-analytics-reader` は `datamart` のみ閲覧可 |
+| golf-web | Next.js + Prisma + **Supabase(Postgres)**。スコア入力・GDOインポートの書き込み先は現状Supabase |
+
+## 要決定（オーナーの判断待ち。Claudeは着手しない）
+1. **データフロー**: golf-web で入力したスコアを、どうやって golf-db(BigQuery) に載せるか。
+   現状 golf-db の入力は Google Sheets のみで、golf-web(Supabase) とは接続がない。
+   - 案1: golf-web → Google Sheets に追記 → 既存dbtパイプライン（golf-db側は無改修）
+   - 案2: Supabase → BigQuery に同期（golf-db に新規取り込みを追加）
+   - 案3: golf-web が BigQuery に直接書き込み
+2. **マスタの正**: golf-db に現状マスタテーブルは見当たらない（`staging.play_master` のみ）。ゴルフ場・レイアウトのマスタを golf-db に新設するか、Supabase のマスタを正とするか。
+3. **分析エージェントの実行基盤**: 更新トリガーの検知方法（Webhook / DB変更 / dbt完了後）と、実行場所（Cloud Run / GitHub Actions / Vercel）。BigQuery読み取りは `datamart` のみ（既存SA）で足りるか。
+4. **分析結果の置き場**: golf-web内に表示（PWA上）／golf-score-analytics の `reports/` に保存／両方。
+5. **認証**: Supabase Auth を継続でよいか（Supabase継続なら現状維持で可）。
 
 ## Ready（着手してよい）
-- [ ] golf-web 内の Supabase / Prisma 依存箇所の棚卸しを `docs/` にまとめる（コード変更なし。移行範囲の見積り用）
-- [ ] DBアクセスを1つのリポジトリ層（`src/lib/db/`）経由に集約する（接続先が変わっても影響を局所化。挙動は変えない）
+- [ ] Supabase 復旧に必要な手順の整理（`docs/`）。復旧操作自体はオーナーが実施
+- [ ] PWA化: manifest・アイコン・iOS向けmeta・standalone表示・モバイルでのスコア入力UI調整
 - [ ] 既存ロジック（GDOパーサー、指標計算、ダッシュボード集計）の単体テスト拡充
+- [ ] golf-db の `play_score` / `round_summary` 定義と golf-web の Prisma スキーマの項目対応表を `docs/` に作成（コード変更なし）
 
 ## Ideas
-- 
+-
 
 ## Done
 - GDOインポート（9H/18H・上書き）、ダッシュボード、本番デプロイ自動化、PR用CI
+
