@@ -40,11 +40,12 @@ golf-web/
 npm run dev      # 開発サーバー起動（Next.js, http://localhost:3000）
 npm run build    # プロダクションビルド
 npm run start    # ビルド済みアプリの起動
-npm run lint     # ESLint（next lint）
+npm run typecheck # 型チェック（tsc --noEmit）
 npm run test     # Vitestで単体テストを実行（vitest run）
+npm run verify   # typecheck + test + build を一括実行（PR前の必須チェック）
 ```
 
-`check` / `type-check` / `check:all` 等のスクリプトはまだ整備されていません。型チェックが必要な場合は `npx tsc --noEmit` を直接実行してください。
+`lint` は Next 16 で `next lint` が廃止されたため削除済みです（ESLint導入は未対応）。CI（`.github/workflows/ci.yml`）はPRごとに `typecheck` / `test` / `build` を実行します。
 
 `postinstall`（`prisma generate`）が自動実行されるため、`npm install`後に手動で`prisma generate`を叩く必要はありません（Vercelビルド時のprisma clientの不整合を防ぐための設定）。
 
@@ -83,3 +84,10 @@ supabase start    # 未起動なら起動（初回は時間がかかる）
 ## PRレビューの進め方
 
 PR本文に「確認ポイント」チェックリストがある場合、`verify-pr-checklist` skill（`.claude/skills/verify-pr-checklist/SKILL.md`）を使うと、Playwrightでの動作確認をAIと対話しながら進められます。
+
+## 役割分担（開発の自動化方針）
+
+- **人間（オーナー）が決めること**: 方向性・優先順位（`docs/ROADMAP.md`）、リリース判断（PRのマージ＝本番デプロイ）、実機でのユーザーテスト。
+- **Claudeが自走してよいこと**: ロードマップの「Ready」項目の実装、単体テスト／E2Eの追加、リファクタ、CI修正。作業は必ずブランチ＋PRで行い、`npm run verify` が通ってから提出する。
+- **Claudeがやらないこと**: `main` への直接push、PRのマージ、本番DB／secretsの操作、ロードマップに無い機能の独自追加。
+- PRには、人間が実機で確認すべき項目を「確認ポイント」チェックリストとして必ず書く（`verify-pr-checklist` skillで対話確認できる）。
