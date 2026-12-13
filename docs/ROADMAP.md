@@ -1,4 +1,6 @@
-# ROADMAP
+# ROADMAP（TO-BE）
+
+現状の全体像は [OVERVIEW.md](./OVERVIEW.md)（AS-IS）。この文書は「今後どうしたいか」と未決事項。
 
 オーナーが方向性を決める唯一の場所です。Claudeは「Ready」の上から順に着手し、1項目＝1PRで提出します。
 「要決定」「Ideas」には着手しません。
