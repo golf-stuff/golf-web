@@ -98,6 +98,7 @@ PR本文に「確認ポイント」チェックリストがある場合、`verif
 
 - 要件の起点は、このリポジトリのissue（ラベル `requirement`）。hubが起票し、本文にhubのROADMAP項目IDを書く。
 - 着手時はissueを読み、`docs/superpowers/` に spec→plan を作り、ユーザー承認を得てから実装する。
+- 会話の進め方（ゲート・承認・現在地フッター）は skill `dev-flow` に従う。skill が入っていないセッションでは、hubの `skills/dev-flow/SKILL.md` を読んで同じ手順で進める。承認は明示承認のみ、specとplanは別々に承認を得る。
 - 1 issue = 1 PR。PR本文に `Closes #N`、hubの項目ID、「変更内容の要約」（hubが更新に使う）を書く。
 - 作業中に元issueのスコープを超える論点が出たら、別issueを切って元issueのスコープから外す（自リポジトリに起票）。他リポジトリや方針に関わるものにはラベル `needs-hub` を付け、hubの判断が出るまで着手しない。本文に元issueへのリンク・見つかったこと・影響範囲を書く。
 - hubの `OVERVIEW.md` / `ROADMAP.md` / `decisions/` は、このリポジトリのセッションでは更新しない（完了後にhub側が更新する）。
