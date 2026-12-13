@@ -88,11 +88,17 @@ PR本文に「確認ポイント」チェックリストがある場合、`verif
 ## 役割分担（開発の自動化方針）
 
 - **人間（オーナー）が決めること**: 方向性・優先順位（`golf-stuff/golf-hub` の `ROADMAP.md`）、リリース判断（PRのマージ＝本番デプロイ）、実機でのユーザーテスト。
-- **Claudeが自走してよいこと**: golf-hub の `ROADMAP.md` の「Ready」項目の実装、単体テスト／E2Eの追加、リファクタ、CI修正。作業は必ずブランチ＋PRで行い、`npm run verify` が通ってから提出する。
+- **Claudeが自走してよいこと**: golf-hub から起票された要件issue（ラベル `requirement`）の実装、単体テスト／E2Eの追加、リファクタ、CI修正。作業は必ずブランチ＋PRで行い、`npm run verify` が通ってから提出する。
 - **Claudeがやらないこと**: `main` への直接push、PRのマージ、本番DB／secretsの操作、ロードマップに無い機能の独自追加。
 - PRには、人間が実機で確認すべき項目を「確認ポイント」チェックリストとして必ず書く（`verify-pr-checklist` skillで対話確認できる）。
 
-## 全体像ドキュメントの維持
+## 開発フロー（golf-hub連携）
 
-- プロジェクト全体の一元情報（AS-IS: `OVERVIEW.md` / TO-BE: `ROADMAP.md` / 決定記録）は、private リポジトリ **`golf-stuff/golf-hub`** にあります。作業前に参照し、リポジトリ間の連携・ジョブ・データフローを変える作業では golf-hub の `OVERVIEW.md` も更新してください（golf-hub が未接続のセッションでは、更新が必要な旨をPR本文に書いてください）。
-- golf-web は public です。GCPプロジェクトID、サービスアカウント名、エンドポイントURL、スクレイピング対象の詳細など、golf-hub 側の運用値をこのリポジトリに書かないでください。
+プロジェクト全体の一元情報（AS-IS: `OVERVIEW.md` / TO-BE: `ROADMAP.md` / 決定記録）は、private リポジトリ **`golf-stuff/golf-hub`** にあります。方向性の決定と要件の起票はhubが担当します。
+
+- 要件の起点は、このリポジトリのissue（ラベル `requirement`）。hubが起票し、本文にhubのROADMAP項目IDを書く。
+- 着手時はissueを読み、`docs/superpowers/` に spec→plan を作り、ユーザー承認を得てから実装する。
+- 1 issue = 1 PR。PR本文に `Closes #N`、hubの項目ID、「変更内容の要約」（hubが更新に使う）を書く。
+- hubの `OVERVIEW.md` / `ROADMAP.md` / `decisions/` は、このリポジトリのセッションでは更新しない（完了後にhub側が更新する）。
+- 調査・検討の過程資料はhubの `investigations/` に置く。このリポジトリには置かない。
+- golf-web は public です。GCPプロジェクトID、サービスアカウント名、エンドポイントURL、スクレイピング対象の詳細など、golf-hub 側の運用値を、issue・PR・spec・コードのいずれにも書かないでください。
